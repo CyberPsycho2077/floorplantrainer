@@ -1,0 +1,224 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { buildRoofTrianglesForFloor, ensureFloorRoof, setFloorRidgePolylineMeters } from '../src/roof/roof_build.js';
+
+function triHasNaN(tri) {
+  for (const v of tri) {
+    if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) return true;
+  }
+  return false;
+}
+
+function toPlan2(v) {
+  // inverse of build mapping: z = -planY
+  return [v.x, -v.z];
+}
+
+function triArea2Plan(a, b, c) {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+
+test('rectangle + centered ridge -> pitched produces triangles', () => {
+  const floor = {
+    id: 'floor0',
+    z0_m: 0,
+    story_height_m: 3,
+    footprint: [
+      [0, 0],
+      [6, 0],
+      [6, 4],
+      [0, 4],
+    ],
+    walls: [],
+    openings: [],
+  };
+  const roof = ensureFloorRoof(floor);
+  roof.ridge_y_m = 4.2; // relative to z0
+  setFloorRidgePolylineMeters(floor, [
+    [1, 2],
+    [5, 2],
+  ]);
+
+  const tris = buildRoofTrianglesForFloor(floor);
+  assert.ok(tris.length > 0);
+  assert.ok(tris.every((t) => !triHasNaN(t)));
+});
+
+test('ridge_y <= eave -> falls back to flat (still triangles)', () => {
+  const floor = {
+    z0_m: 0,
+    story_height_m: 3,
+    footprint: [
+      [0, 0],
+      [4, 0],
+      [4, 3],
+      [0, 3],
+    ],
+  };
+  const roof = ensureFloorRoof(floor);
+  roof.ridge_y_m = 3.0; // equal to eave
+  setFloorRidgePolylineMeters(floor, [
+    [1, 1.5],
+    [3, 1.5],
+  ]);
+  const tris = buildRoofTrianglesForFloor(floor);
+  assert.ok(tris.length > 0);
+  // flat => all y should equal eave
+  const ys = new Set(tris.flat().map((v) => v.y));
+  assert.equal(ys.size, 1);
+});
+
+test('ridge self-intersection -> builds topology roof (not flat)', () => {
+  const floor = {
+    z0_m: 0,
+    story_height_m: 3,
+    footprint: [
+      [0, 0],
+      [6, 0],
+      [6, 4],
+      [0, 4],
+    ],
+  };
+  const roof = ensureFloorRoof(floor);
+  roof.ridge_y_m = 4.2;
+  setFloorRidgePolylineMeters(floor, [
+    [1, 1],
+    [5, 3],
+    [1, 3],
+    [5, 1],
+  ]);
+  const tris = buildRoofTrianglesForFloor(floor);
+  assert.ok(tris.length > 0);
+  const ys = new Set(tris.flat().map((v) => v.y));
+  assert.ok(ys.size >= 2);
+});
+
+test('U-shape footprint concavity -> falls back to hip roof (not flat)', () => {
+  const floor = {
+    z0_m: 0,
+    story_height_m: 3,
+    footprint: [
+      [0, 0],
+      [6, 0],
+      [6, 6],
+      [4, 6],
+      [4, 2],
+      [2, 2],
+      [2, 6],
+      [0, 6],
+    ],
+  };
+  const roof = ensureFloorRoof(floor);
+  roof.ridge_y_m = 4.2;
+  setFloorRidgePolylineMeters(floor, [
+    [1, 3],
+    [5, 3],
+  ]);
+  const tris = buildRoofTrianglesForFloor(floor);
+  assert.ok(tris.length > 0);
+  const ys = new Set(tris.flat().map((v) => v.y));
+  assert.ok(ys.size >= 2);
+});
+
+// Minimal invariant: triangles should not be wildly outside footprint when pitched.
+// (Flat fallback is already covered above.)
+
+test('pitched triangles map back to plan coordinates', () => {
+  const floor = {
+    z0_m: 0,
+    story_height_m: 3,
+    footprint: [
+      [0, 0],
+      [6, 0],
+      [6, 4],
+      [0, 4],
+    ],
+  };
+  const roof = ensureFloorRoof(floor);
+  roof.ridge_y_m = 4.2;
+  setFloorRidgePolylineMeters(floor, [
+    [1, 2],
+    [5, 2],
+  ]);
+  const tris = buildRoofTrianglesForFloor(floor);
+  assert.ok(tris.length > 0);
+  const planPts = tris.flat().map(toPlan2);
+  for (const p of planPts) {
+    assert.ok(Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  }
+});
+
+test('flat roof paint adds flat triangles at eave', () => {
+  const floor = {
+    z0_m: 0,
+    story_height_m: 3,
+    footprint: [
+      [0, 0],
+      [6, 0],
+      [6, 4],
+      [0, 4],
+    ],
+  };
+  const roof = ensureFloorRoof(floor);
+  roof.ridge_y_m = 4.2;
+  setFloorRidgePolylineMeters(floor, [
+    [1, 2],
+    [5, 2],
+  ]);
+  roof.flat_rects_m = [{ x0: 0.5, y0: 0.5, x1: 2.0, y1: 1.5 }];
+
+  const tris = buildRoofTrianglesForFloor(floor);
+  assert.ok(tris.length > 0);
+  const eaveY = 3;
+  const hasPureFlat = tris.some((t) => t.every((v) => v.y === eaveY));
+  assert.equal(hasPureFlat, true);
+});
+
+test('overlapping flat roof paint boxes union (no double area)', () => {
+  const floor = {
+    z0_m: 0,
+    story_height_m: 3,
+    footprint: [
+      [0, 0],
+      [6, 0],
+      [6, 4],
+      [0, 4],
+    ],
+  };
+  const roof = ensureFloorRoof(floor);
+  roof.ridge_y_m = 4.2;
+  setFloorRidgePolylineMeters(floor, [
+    [1, 2],
+    [5, 2],
+  ]);
+
+  // Two rectangles overlap by 0.5m x 1.0m.
+  roof.flat_rects_m = [
+    { x0: 0.5, y0: 0.5, x1: 2.0, y1: 1.5 },
+    { x0: 1.5, y0: 0.5, x1: 3.0, y1: 1.5 },
+  ];
+
+  const tris = buildRoofTrianglesForFloor(floor);
+  assert.ok(tris.length > 0);
+
+  const eaveY = 3;
+  const flatTris = tris.filter((t) => t.every((v) => v.y === eaveY));
+  assert.ok(flatTris.length > 0);
+
+  // Sum flat triangle areas in plan; should match UNION area (not sum of rect areas).
+  let area = 0;
+  for (const t of flatTris) {
+    const a = toPlan2(t[0]);
+    const b = toPlan2(t[1]);
+    const c = toPlan2(t[2]);
+    area += Math.abs(triArea2Plan(a, b, c)) * 0.5;
+  }
+
+  const areaRect1 = (2.0 - 0.5) * (1.5 - 0.5); // 1.5
+  const areaRect2 = (3.0 - 1.5) * (1.5 - 0.5); // 1.5
+  const areaOverlap = (2.0 - 1.5) * (1.5 - 0.5); // 0.5
+  const expectedUnion = areaRect1 + areaRect2 - areaOverlap; // 2.5
+
+  assert.ok(Math.abs(area - expectedUnion) < 1e-6);
+});

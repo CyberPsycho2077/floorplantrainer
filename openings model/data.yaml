@@ -1,0 +1,13 @@
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 2
+names: ['door', 'window']
+
+roboflow:
+  workspace: windowsdoorsinfloorplans
+  project: doors-windows-9k
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/windowsdoorsinfloorplans/doors-windows-9k/dataset/1

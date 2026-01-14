@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.vscode/
+
+# Engine outputs / run artifacts
+artifacts_engine/
+artifacts_*/
+artifacts_runs/
+
+# Common training outputs
+runs/
+**/runs/
+
+# Node
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+openings model/runs/
+Room Segmentation/runs/
+wallgen_cubicasa_standalone/artifacts_walls_and_openings/
+wallgen_cubicasa_standalone/models/cubicasa/*.pkl
+electron_scribbler/node_modules/
+.DS_Store

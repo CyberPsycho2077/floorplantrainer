@@ -1,0 +1,155 @@
+Floorplan Footprint Builder (Local) — Plan / Documentation
+=========================================================
+
+Goal
+----
+Fuse 3 ML outputs + scribble guidance into a single consistent “floor plan footprint”:
+- clean wall graph
+- room polygons + labels
+- door/window openings snapped onto walls
+- outer building footprint boundary
+Export as editable geometry (JSON first; SVG/DXF optional).
+
+Models / Links
+--------------
+1) Doors/Windows
+   Dataset:
+   https://universe.roboflow.com/windowsdoorsinfloorplans/doors-windows-9k
+   Model:
+   https://universe.roboflow.com/windowsdoorsinfloorplans/doors-windows-9k/model/1
+   License note (from README.dataset.txt): CC BY 4.0
+
+2) Walls
+   CubiCasa (your current local CubiCasa pipeline for wall extraction)
+   (no public link provided in this doc)
+
+3) Room segmentation
+   https://universe.roboflow.com/nirwana/room-segmentation-o7iga
+
+4) Scribbler (human hints)
+   - guide line for orientation (angled rooms)
+   - region selection for “local rerun”
+   - constraint scribbles (must-wall / must-be-empty / room label override)
+
+Core Idea
+---------
+Treat walls as the backbone, then:
+- snap doors/windows to nearest wall edges (remove detections not near any wall)
+- convert room segmentation into polygons and reconcile them with wall-bounded regions
+- derive the outermost cycle as the footprint boundary
+- use scribbles to fix hard cases (especially angled rooms / mixed orientations)
+
+Pipeline (high-level)
+---------------------
+A) Preprocess
+   - normalize resolution (optional)
+   - handle skew/rotation (automatic if possible; otherwise use a guide line)
+   - keep coordinate transforms (orig <-> normalized <-> rotated/cropped)
+
+B) Inference (in normalized/rotated space)
+   - walls_mask = CubiCasa(image)
+   - openings = YOLO doors/windows (boxes/masks + confidence)
+   - rooms_mask = room segmentation
+
+C) Postprocess -> Geometry
+   - Walls: mask -> skeleton -> junctions/corners -> vector wall graph
+     * merge short spurs
+     * merge collinear segments
+     * enforce planar consistency (no self-intersections)
+   - Rooms: mask -> connected components -> polygonize -> simplify
+   - Openings: project each door/window detection to nearest wall edge; store width/type
+
+D) Fusion / Topology
+   - compute wall cycles (closed loops) from the wall graph
+   - assign room labels to wall-bounded regions by overlap with rooms_mask
+   - carve openings into wall edges (metadata anchored to an edge + offset)
+   - footprint = outermost cycle polygon
+
+E) Export + QA
+   - floorplan.json (canonical)
+   - debug overlays (PNG): walls, rooms, openings, fused result
+   - optional: SVG/DXF export
+
+Angled Rooms (known failure) + Scribble Fix
+-------------------------------------------
+Problem:
+- CubiCasa and opening detection degrade when rooms/walls are at arbitrary angles.
+
+Fix (interactive, reliable):
+1) Global rotate (whole plan rotated)
+   - user draws one “guide line” along a wall direction
+   - compute angle θ
+   - rotate image by -θ -> run all models -> rotate predictions back by +θ
+
+2) Local rotate (mixed orientations; only one room angled)
+   - user scribbles/selects region around the angled room
+   - crop region -> rotate by -θ -> run models only on crop -> paste results back
+   - fuse crop results with global results
+
+3) Constraint-only (when inference is OK but vectorization snaps wrong)
+   - use guide line to define allowed directions {θ, θ+90°}
+   - snap extracted wall segments to those angles (instead of only 0/90)
+
+Doors/Windows Local Training Status
+----------------------------------
+The YOLO doors/windows detector is strong and appears to be in diminishing returns:
+- Precision ~ 0.89–0.90
+- Recall    ~ 0.86–0.88
+- mAP50     ~ 0.90–0.92
+- mAP50-95  ~ 0.63–0.65
+
+Interpretation:
+- Detection quality is already good enough for fusion.
+- Remaining errors will mostly come from:
+  * rotation/angle handling
+  * snapping/alignment to wall graph
+  * topology (broken cycles, noisy intersections)
+  * scan artifacts and label noise
+
+Milestones
+----------
+M1: Baseline inference runner
+- run 3 models on an image
+- save raw overlays + raw JSON (no topology guarantees)
+
+M2: Walls -> wall graph + openings snap
+- vectorize walls
+- attach doors/windows to wall edges
+- export wall graph + openings
+
+M3: Rooms + footprint extraction
+- polygonize rooms, reconcile with wall-bounded regions
+- derive footprint (outer boundary) polygon
+
+M4: Scribble-guided rotation (global + local)
+- accept guide line points
+- accept region mask/polygon for local rerun
+- rotate/crop/infer/paste + fuse
+
+M5: Constraint scribbles + QA tooling
+- must-wall / must-be-empty / label override
+- debug views, per-room confidence, error reporting
+
+Data Contract (recommended)
+---------------------------
+floorplan.json
+- walls: [{id, polyline:[(x,y)...], thickness_px, confidence}]
+- openings: [{id, type:door|window, wall_id, segment:(x1,y1,x2,y2), width_px, confidence}]
+- rooms: [{id, label, polygon:[(x,y)...], confidence}]
+- footprint: {polygon:[(x,y)...]}
+- transforms: {orig_to_norm, norm_to_orig, any rotate/crop transforms}
+
+Open Questions (needs decisions)
+--------------------------------
+1) Scribbles format:
+   - bitmap masks (easy) vs vector strokes (more compact/editable)
+2) Output priority:
+   - JSON only (v1) vs JSON+SVG vs DXF early
+3) Geometry assumptions:
+   - mostly Manhattan? or frequent diagonals/curves?
+4) CubiCasa output format available:
+   - raw mask only, or corners/lines/graph available?
+
+Notes
+-----
+This plan assumes local inference for all models, with scribbles acting as constraints and/or as a guide for rotation normalization in angled regions.

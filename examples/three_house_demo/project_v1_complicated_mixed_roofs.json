@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "units": "m",
+  "name": "Complicated L House (Mixed Roofs)",
+  "meta": {
+    "notes": "Example project with 2 floors, L-shaped main footprint, a ground-floor annex, and a flat-roof garage section. Intended to exercise multi-roof rendering.",
+    "created": "2026-01-12"
+  },
+  "floors": [
+    {
+      "id": "f1",
+      "name": "Floor 1",
+      "z0_m": 0.0,
+      "story_height_m": 3.0,
+      "floor_thickness_m": 0.12,
+      "footprint": [
+        [0, 0],
+        [12, 0],
+        [12, 4],
+        [7, 4],
+        [7, 10],
+        [0, 10]
+      ],
+      "walls": [
+        { "id": "w1", "a": [0, 0], "b": [12, 0], "thickness_m": 0.2 },
+        { "id": "w2", "a": [12, 0], "b": [12, 4], "thickness_m": 0.2 },
+        { "id": "w3", "a": [12, 4], "b": [7, 4], "thickness_m": 0.2 },
+        { "id": "w4", "a": [7, 4], "b": [7, 10], "thickness_m": 0.2 },
+        { "id": "w5", "a": [7, 10], "b": [0, 10], "thickness_m": 0.2 },
+        { "id": "w6", "a": [0, 10], "b": [0, 0], "thickness_m": 0.2 }
+      ],
+      "openings": [
+        {
+          "id": "d1",
+          "wall_id": "w1",
+          "kind": "door",
+          "a": [2.525, 0.0],
+          "b": [3.475, 0.0],
+          "height_m": 2.1
+        },
+        {
+          "id": "w1_win",
+          "wall_id": "w5",
+          "sill_m": 0.9,
+          "head_m": 2.1,
+          "kind": "window",
+          "a": [4.65, 10.0],
+          "b": [3.05, 10.0]
+        },
+        {
+          "id": "w2_win",
+          "wall_id": "w2",
+          "sill_m": 1.0,
+          "head_m": 2.2,
+          "kind": "window",
+          "a": [12.0, 1.4],
+          "b": [12.0, 2.6]
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "name": "Floor 2",
+      "z0_m": 3.0,
+      "story_height_m": 2.8,
+      "floor_thickness_m": 0.1,
+      "footprint": [
+        [0.5, 0.5],
+        [11.5, 0.5],
+        [11.5, 3.8],
+        [6.8, 3.8],
+        [6.8, 9.5],
+        [0.5, 9.5]
+      ],
+      "walls": [
+        { "id": "w7", "a": [0.5, 0.5], "b": [11.5, 0.5], "thickness_m": 0.2 },
+        { "id": "w8", "a": [11.5, 0.5], "b": [11.5, 3.8], "thickness_m": 0.2 },
+        { "id": "w9", "a": [11.5, 3.8], "b": [6.8, 3.8], "thickness_m": 0.2 },
+        { "id": "w10", "a": [6.8, 3.8], "b": [6.8, 9.5], "thickness_m": 0.2 },
+        { "id": "w11", "a": [6.8, 9.5], "b": [0.5, 9.5], "thickness_m": 0.2 },
+        { "id": "w12", "a": [0.5, 9.5], "b": [0.5, 0.5], "thickness_m": 0.2 }
+      ],
+      "openings": [
+        {
+          "id": "f2_win1",
+          "wall_id": "w11",
+          "sill_m": 0.95,
+          "head_m": 2.15,
+          "kind": "window",
+          "a": [4.035, 9.5],
+          "b": [2.635, 9.5]
+        }
+      ]
+    }
+  ],
+  "roofs": [
+    {
+      "id": "roof_main",
+      "name": "Main L Hip Roof",
+      "floor_id": "f2",
+      "type": "hip",
+      "pitch_deg": 28,
+      "eave_overhang_m": 0.35,
+      "thickness_m": 0.18,
+      "lines": [
+        {
+          "id": "ridge_1",
+          "type": "ridge",
+          "a": [2.0, 2.0],
+          "b": [10.0, 2.0]
+        },
+        {
+          "id": "ridge_2",
+          "type": "ridge",
+          "a": [3.0, 5.5],
+          "b": [5.8, 5.5]
+        }
+      ]
+    },
+    {
+      "id": "roof_annex",
+      "name": "Ground Floor Annex Gable",
+      "floor_id": "f1",
+      "type": "gable",
+      "pitch_deg": 22,
+      "eave_overhang_m": 0.25,
+      "thickness_m": 0.16,
+      "ridge_dir": "x",
+      "footprint": [
+        [12, 1.0],
+        [16.2, 1.0],
+        [16.2, 4.0],
+        [12, 4.0]
+      ],
+      "lines": []
+    },
+    {
+      "id": "roof_garage_flat",
+      "name": "Garage Flat Roof",
+      "floor_id": "f1",
+      "type": "flat",
+      "pitch_deg": 2,
+      "eave_overhang_m": 0.15,
+      "thickness_m": 0.22,
+      "footprint": [
+        [-4.5, 0],
+        [0, 0],
+        [0, 4.5],
+        [-4.5, 4.5]
+      ],
+      "lines": []
+    }
+  ],
+  "elevations": [
+    {
+      "id": "el_n",
+      "side": "north",
+      "image": null,
+      "notes": "North elevation placeholder"
+    },
+    {
+      "id": "el_e",
+      "side": "east",
+      "image": null,
+      "notes": "East elevation placeholder"
+    },
+    {
+      "id": "el_s",
+      "side": "south",
+      "image": null,
+      "notes": "South elevation placeholder"
+    },
+    {
+      "id": "el_w",
+      "side": "west",
+      "image": null,
+      "notes": "West elevation placeholder"
+    }
+  ]
+}

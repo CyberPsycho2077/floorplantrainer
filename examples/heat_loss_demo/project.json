@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "units": "m",
+  "design": {
+    "t_outside_c": -3,
+    "t_inside_default_c": 20,
+    "ach_default": 0.5
+  },
+  "constructions": {
+    "u_external_wall": 0.3,
+    "u_roof": 0.18,
+    "u_ground_floor": 0.25,
+    "u_exposed_floor": 0.3,
+    "u_window": 1.6,
+    "u_door": 1.8
+  },
+  "storeys": [
+    {
+      "id": "ground",
+      "z0_m": 0,
+      "z1_m": 3,
+      "rooms": [
+        {
+          "id": "main",
+          "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]],
+          "t_inside_c": 20,
+          "height_m": 3,
+          "ach": 0.6
+        },
+        {
+          "id": "extension",
+          "polygon": [[10, 0], [14, 0], [14, 3], [10, 3]],
+          "t_inside_c": 20,
+          "height_m": 3,
+          "ach": 0.6
+        }
+      ],
+      "openings": [
+        {
+          "id": "w_main_1",
+          "kind": "window",
+          "polygon": [[10, 1], [10, 2], [10.2, 2], [10.2, 1]]
+        },
+        {
+          "id": "d_ext_1",
+          "kind": "door",
+          "polygon": [[14, 1], [14, 2], [14.2, 2], [14.2, 1]]
+        }
+      ]
+    },
+    {
+      "id": "first",
+      "z0_m": 3,
+      "z1_m": 6,
+      "rooms": [
+        {
+          "id": "upstairs",
+          "polygon": [[0, 0], [10, 0], [10, 6], [0, 6]],
+          "t_inside_c": 20,
+          "height_m": 3,
+          "ach": 0.5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "units": "m",
+  "name": "three_house_demo (project v1)",
+  "floors": [
+    {
+      "id": "floor_0",
+      "name": "Ground",
+      "z0_m": 0.0,
+      "story_height_m": 2.7,
+      "walls": [
+        {"id": "w0", "a": [0.0, 0.0], "b": [10.0, 0.0], "thickness_m": 0.2},
+        {"id": "w1", "a": [10.0, 0.0], "b": [10.0, 8.0], "thickness_m": 0.2},
+        {"id": "w2", "a": [10.0, 8.0], "b": [0.0, 8.0], "thickness_m": 0.2},
+        {"id": "w3", "a": [0.0, 8.0], "b": [0.0, 0.0], "thickness_m": 0.2},
+
+        {"id": "w4", "a": [4.0, 0.0], "b": [4.0, 8.0], "thickness_m": 0.15},
+        {"id": "w5", "a": [4.0, 4.0], "b": [10.0, 4.0], "thickness_m": 0.15}
+      ],
+      "openings": [
+        {
+          "id": "o0",
+          "wall_id": "w0",
+          "a": [1.2, 0.0],
+          "b": [2.1, 0.0],
+          "kind": "window",
+          "sill_m": 0.9,
+          "head_m": 2.1
+        },
+        {
+          "id": "o1",
+          "wall_id": "w0",
+          "a": [7.6, 0.0],
+          "b": [8.5, 0.0],
+          "kind": "door",
+          "height_m": 2.1
+        },
+        {
+          "id": "o2",
+          "wall_id": "w1",
+          "a": [10.0, 1.5],
+          "b": [10.0, 2.4],
+          "kind": "window",
+          "sill_m": 1.0,
+          "head_m": 2.2
+        }
+      ]
+    }
+  ],
+  "elevations": [
+    {"id": "e_north", "side": "north"},
+    {"id": "e_east", "side": "east"},
+    {"id": "e_south", "side": "south"},
+    {"id": "e_west", "side": "west"}
+  ]
+}

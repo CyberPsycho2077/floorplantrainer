@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "floorplantrainer://schemas/project_v1.schema.json",
+  "title": "FloorplanTrainer Project v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "units", "floors"],
+  "properties": {
+    "version": { "const": 1 },
+    "units": { "const": "m" },
+    "name": { "type": "string" },
+    "floors": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/floor" }
+    },
+    "elevations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/elevation" }
+    },
+    "roofs": {
+      "description": "Optional roof definitions, typically attached to the top floor.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/roof" }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "vec2": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number" }
+    },
+    "openingKind": {
+      "type": "string",
+      "enum": ["door", "window"]
+    },
+    "roofType": {
+      "type": "string",
+      "enum": ["gable", "hip", "flat"]
+    },
+    "roofLineType": {
+      "type": "string",
+      "enum": ["ridge", "valley", "step"]
+    },
+    "roofLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "a", "b"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/roofLineType" },
+        "a": { "$ref": "#/$defs/vec2" },
+        "b": { "$ref": "#/$defs/vec2" },
+        "meta": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "roof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "floor_id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "floor_id": { "$ref": "#/$defs/id" },
+        "type": { "$ref": "#/$defs/roofType" },
+
+        "pitch_deg": { "type": "number", "minimum": 0, "maximum": 89 },
+        "eave_overhang_m": { "type": "number", "minimum": 0 },
+        "thickness_m": { "type": "number", "exclusiveMinimum": 0 },
+        "ridge_dir": { "type": "string", "enum": ["x", "y"] },
+
+        "footprint": {
+          "description": "Optional roof footprint override (closed polygon in plan meters).",
+          "type": "array",
+          "minItems": 3,
+          "items": { "$ref": "#/$defs/vec2" }
+        },
+
+        "lines": {
+          "description": "Optional roof topology markup as plan-space segments (ridges/valleys/steps).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/roofLine" }
+        }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "a", "b", "thickness_m"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "a": { "$ref": "#/$defs/vec2" },
+        "b": { "$ref": "#/$defs/vec2" },
+        "thickness_m": { "type": "number", "exclusiveMinimum": 0 },
+        "name": { "type": "string" }
+      }
+    },
+    "opening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "wall_id", "a", "b", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "wall_id": { "$ref": "#/$defs/id" },
+        "a": { "$ref": "#/$defs/vec2" },
+        "b": { "$ref": "#/$defs/vec2" },
+        "kind": { "$ref": "#/$defs/openingKind" },
+
+        "height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "sill_m": { "type": "number", "minimum": 0 },
+        "head_m": { "type": "number", "exclusiveMinimum": 0 },
+
+        "name": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "door" } }, "required": ["kind"] },
+          "then": { "required": ["height_m"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "window" } }, "required": ["kind"] },
+          "then": { "required": ["sill_m", "head_m"] }
+        }
+      ]
+    },
+    "floor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "z0_m", "story_height_m", "walls"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "z0_m": { "type": "number" },
+        "story_height_m": { "type": "number", "exclusiveMinimum": 0 },
+        "floor_thickness_m": { "type": "number", "minimum": 0 },
+        "walls": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/wall" }
+        },
+        "openings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/opening" }
+        },
+        "footprint": {
+          "description": "Optional closed polygon for floor slab in plan meters.",
+          "type": "array",
+          "minItems": 3,
+          "items": { "$ref": "#/$defs/vec2" }
+        }
+      }
+    },
+    "elevation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "side"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "side": { "type": "string", "enum": ["north", "east", "south", "west"] },
+        "image_path": { "type": "string" },
+        "calibration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pixels_per_meter": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "annotations": {
+          "description": "Optional elevation-derived measurements linked to opening ids.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["opening_id"],
+            "properties": {
+              "opening_id": { "$ref": "#/$defs/id" },
+              "height_m": { "type": "number", "exclusiveMinimum": 0 },
+              "sill_m": { "type": "number", "minimum": 0 },
+              "head_m": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

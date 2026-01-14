@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 5
+names: ['building', 'door', 'floor', 'roof', 'window']
+
+roboflow:
+  workspace: elevation-dataset
+  project: elevation-24mp4
+  version: 2
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/elevation-dataset/elevation-24mp4/dataset/2

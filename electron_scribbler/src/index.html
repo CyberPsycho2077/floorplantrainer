@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Floorplan Scribbler</title>
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Allow ES module imports like `import * as THREE from 'three'` without a bundler. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../node_modules/three/build/three.module.js",
+          "three/addons/": "../node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="barRow">
+        <div class="group" aria-label="Project">
+          <button id="btnOpen">Open Image</button>
+          <button id="btnOpen3DJson">Open 3D JSON</button>
+          <button id="btnSaveProject" disabled>Save Project JSON</button>
+          <button id="btnLoadRun" disabled>Load Run Outputs</button>
+        </div>
+
+        <div id="sectionStrip" class="strip" aria-label="Sections">
+          <button type="button" data-section="floorplan" class="active">Floor plan</button>
+          <button type="button" data-section="elevations">Elevations</button>
+          <button type="button" data-section="view3d">3D view</button>
+        </div>
+
+        <div class="group" aria-label="Export">
+          <button id="btnExport3D" disabled>Export 3D (.glb)</button>
+        </div>
+      </div>
+
+      <div class="barRow barRowSecondary">
+        <div class="hint" id="hintText">
+          Walls: red overlay. Tab cycles edge-lock (M/L/R). Hold T disables snapping. Hold Alt bypasses axis lock.
+        </div>
+      </div>
+
+      <!-- Hidden: retained for existing renderer.js logic (no dropdown UI). -->
+      <select id="mode" hidden>
+        <option value="draw">Draw</option>
+        <option value="erase">Erase</option>
+        <option value="walls" selected>Walls (nodes)</option>
+        <option value="openings">Openings hint</option>
+        <option value="edit_openings">Edit openings</option>
+        <option value="roof_ridge">Roof ridge</option>
+        <option value="roof_flat">Flat roof paint</option>
+        <option value="view3d">3D view</option>
+        <option value="elevations_view">Elevations</option>
+      </select>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <aside id="leftPanel" class="panel left" aria-label="Tools">
+        <div class="panelTitle">Tools</div>
+        <div id="toolStrip" class="strip stripVertical" aria-label="Tools">
+          <button type="button" data-tool="walls" class="active">Walls</button>
+          <button type="button" data-tool="draw">Draw</button>
+          <button type="button" data-tool="erase">Erase</button>
+          <button type="button" data-tool="openings">Openings hint</button>
+          <button type="button" data-tool="edit_openings">Edit openings</button>
+          <button type="button" data-tool="roof_ridge">Roof ridge</button>
+          <button type="button" data-tool="roof_flat">Flat roof</button>
+        </div>
+      </aside>
+
+      <section class="viewport" aria-label="Viewport">
+        <div id="emptyState" class="empty">
+          Open an image to start.
+        </div>
+
+        <div id="canvasWrap" class="canvasWrap" hidden>
+          <canvas id="viewCanvas"></canvas>
+          <canvas id="maskCanvas"></canvas>
+          <canvas id="cursorCanvas"></canvas>
+        </div>
+
+        <div id="threeWrap" class="threeWrap" hidden></div>
+      </section>
+
+      <aside id="rightPanel" class="panel right" aria-label="Properties">
+        <div class="panelTitle">Properties</div>
+
+        <section class="propsSection" aria-label="Shared properties">
+          <label class="control" id="floorControl">
+            Floor
+            <select id="floorSelect" disabled></select>
+          </label>
+
+          <label class="control" id="floorNameControl">
+            Floor name
+            <div class="row">
+              <input id="floorName" type="text" placeholder="e.g. Ground" />
+              <button id="btnApplyFloorName" type="button" disabled>Apply</button>
+            </div>
+          </label>
+
+          <label class="control" id="showAllFloorsControl">
+            <input id="chkShowAllFloors" type="checkbox" checked />
+            Show all
+          </label>
+
+          <label class="control" id="aiValidatorControl" hidden>
+            <input id="chkAiValidator" type="checkbox" />
+            AI validator overlay
+          </label>
+
+          <label class="control" id="brushControl">
+            Brush
+            <input id="brush" type="range" min="2" max="80" value="18" />
+            <span id="brushVal">18</span>px
+          </label>
+
+          <div class="group groupColumn" id="maskActions" aria-label="Mask actions">
+            <button id="btnClear" disabled>Clear Mask</button>
+            <button id="btnSave" disabled>Save Mask PNG</button>
+            <button id="btnSaveOpenings" disabled>Save Edited Openings</button>
+          </div>
+
+          <div id="propsHintFloorplan" class="propsHint">
+            Floor plan: use Tools on the left.
+          </div>
+          <div id="propsHintElevations" class="propsHint" hidden>
+            Elevations: click a tile label to choose a photo. Drag handles to match heights.
+          </div>
+          <div id="propsHintAligner" class="propsHint" hidden>
+            Aligner: drag overlay corners to align floors (demo).
+          </div>
+          <div id="propsHint3d" class="propsHint" hidden>
+            3D: orbit/pan/zoom. Export from the top bar.
+          </div>
+        </section>
+
+      </aside>
+    </main>
+
+    <footer class="status">
+      <span id="statusText">Idle</span>
+      <span id="sizeText"></span>
+    </footer>
+
+    <script type="module" src="renderer.js"></script>
+  </body>
+</html>
